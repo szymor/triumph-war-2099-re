@@ -1,0 +1,6 @@
+game/
+resources/
+__pycache__/
+
+.aider*
+tinf_decompress
