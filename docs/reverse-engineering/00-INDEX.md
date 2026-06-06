@@ -11,5 +11,5 @@
 | 05 | [resource-extraction.md](05-resource-extraction.md) | Complete catalog: 355 objects, 1298 strings, 20 frames |
 | 06 | [full-decompressor-implementation.md](06-full-decompressor-implementation.md) | Working Python decompressor, extraction results |
 | 07 | [sprites-hunt-end.md](07-sprites-hunt-end.md) | Sprite RLE decoder hunt — suspended for future work |
-| 08 | [midi-extraction.md](08-midi-extraction.md) | 5 MIDI files found, partial extraction |
+| 08 | [midi-extraction.md](08-midi-extraction.md) | ✅ All 14 MIDI files extracted, bank format documented |
 | 09 | [cncs232-analysis.md](09-cncs232-analysis.md) | CNCS232.dll runtime library: sprite rendering, audio, serialization |

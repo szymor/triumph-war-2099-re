@@ -20,7 +20,7 @@ Extract all embedded resources from `tools/2099_23.exe`, a Clickteam Fusion 1.5 
 | Extension DLLs (COX) | 7 | .cox/.dll | ✅ `tools/extracted_extensions/` |
 | Images (sprites) | 995 | PPM 16-bit RGB | ✅ `tools/extracted_resources/images/` |
 | Sound effects | 62 | WAV 16-bit PCM | ✅ `tools/extracted_resources/sounds/` |
-| Music (MIDI) | 1 | MIDI format 1, 21 tracks | ✅ `tools/extracted_resources/music/` |
+| Music (MIDI) | 14 | 8× fmt 1, 6× fmt 0, up to 21 tracks | ✅ `resources/extracted/music/` |
 | Frames (levels) | 26 | binary | ✅ `tools/extracted_resources/frames/` |
 | Fonts | 1 bank | binary | ✅ `tools/extracted_resources/fonts/` |
 | Metadata | name, author | ASCII | ✅ `tools/extracted_resources/metadata.txt` |
@@ -160,13 +160,28 @@ All use **mode 6** (16-bit RGB, 5-5-5). Saved as PPM.
 
 ## MIDI Extraction
 
-The Music bank (chunk 26217) contains 1 MIDI file:
-- **Format 1** (multi-track)
-- **21 tracks**, 384 ticks/quarter
-- 36,764 bytes
-- Wrapped in a `JDTECHN2` container (tracker/sequencer identifier)
-- Compressed with tinf (same as sound entries)
-- Extracted to `tools/extracted_resources/music/music_0_fmt1_trk21.mid`
+The Music bank (chunk 26217) contains **14 MIDI files** — 8 format-1 multi-track + 6 format-0:
+
+| # | Name | Format | Tracks | Size | Notes |
+|---|------|--------|--------|------|-------|
+| 0 | JDTECHN2 | 1 | 21 | 36 KB | Sequencer/tracker credit (previously extracted) |
+| 1 | BLZ_S1 | 0 | 1 | 25 KB | |
+| 2 | WRVU23 | 1 | 5 | 2 KB | |
+| 3 | GLOBA002 | 0 | 1 | 4 KB | Menu/global theme |
+| 4 | WHATTI~ 3 | 0 | 1 | 60 KB | |
+| 5 | rant | 1 | 20 | 241 KB | Main combat theme |
+| 6 | Trailblaze | 1 | 19 | 364 KB | Level theme |
+| 7 | ncar-mix | 1 | 16 | 45 KB | |
+| 8 | shadow | 1 | 15 | 74 KB | |
+| 9 | Space | 1 | 11 | 27 KB | Space level theme |
+| 10 | Tempotix1 | 0 | 1 | 39 KB | |
+| 11 | fo | 1 | 15 | 141 KB | |
+| 12 | THEWAIT (3 | 1 | 11 | 7 KB | |
+| 13 | Firehawk | 1 | 11 | 83 KB | Combat theme |
+
+Extracted via `scripts/extract_midi.py` to `resources/extracted/music/`.
+
+Format: MMF MusicFile with tinf compression, ASCII name headers at +0x14.
 
 ---
 

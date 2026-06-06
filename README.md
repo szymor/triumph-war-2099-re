@@ -25,7 +25,7 @@ resources/extracted/
   images/               — 995 sprites as PPM files
   frames/               — 26 level frame files (raw)
   sounds/               — 62 audio effects as WAV
-  music/                — background music
+  music/                — 14 background music tracks as MIDI
   fonts/                — font bank
   strings/              — global strings (raw)
 ```
@@ -36,7 +36,7 @@ resources/extracted/
 |----------|-------|--------|-------------|
 | Sprites | 995 | PPM | 16-bit RGB (mode 6), sprite sizes vary |
 | Sound effects | 62 | WAV | 16-bit PCM, decoded from MS ADPCM |
-| Background music | 1 | MIDI | Format 1, 21 tracks |
+| Background music | 14 | MIDI | 8× format 1, 6× format 0, up to 21 tracks |
 | Frames | 26 | binary | Level data |
 | Metadata | — | text | Game name, author |
 
@@ -45,6 +45,7 @@ resources/extracted/
 | Script | Purpose |
 |--------|---------|
 | `scripts/extract_all.py` | Extract everything: images, music, frames, metadata + sounds |
+| `scripts/extract_midi.py` | Extract all 14 MIDI files from the music bank |
 | `scripts/extract_sounds.py` | Decode sound bank to WAV (MS ADPCM → PCM) |
 | `scripts/build_tinf.sh` | Compile the C-based deflate decompressor |
 | `scripts/ghidra-based-adpcm-decoder.py` | Reference MS ADPCM decoder (from Ghidra RE) |
