@@ -4,6 +4,7 @@ Comprehensive resource extractor for Clickteam Fusion EXEs (MMF 1.5 format).
 Extracts: images, sounds, music, frames, metadata.
 """
 import struct, subprocess, os, zlib, argparse, sys
+from PIL import Image
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 TINF = os.path.join(SCRIPT_DIR, "tinf", "tinf_decompress")
@@ -53,9 +54,9 @@ def parse_image_bank(data, out_dir):
                     if off + 2 <= len(pixel_data):
                         p = R16(pixel_data, off)
                         rgb.extend([((p>>10)&0x1F)*255//31, ((p>>5)&0x1F)*255//31, (p&0x1F)*255//31])
-            with open(os.path.join(img_dir, f'img_{handle}_{w}x{h}.ppm'), 'wb') as f:
-                f.write(f'P6\n{w} {h}\n255\n'.encode())
-                f.write(bytes(rgb[:w*h*3]))
+            img = Image.new('RGB', (w, h))
+            img.putdata([(rgb[i], rgb[i+1], rgb[i+2]) for i in range(0, w*h*3, 3)])
+            img.save(os.path.join(img_dir, f'img_{handle}_{w}x{h}.png'))
             extracted += 1
         r += entry_size
     print(f"\n    Extracted {extracted} images")
@@ -160,7 +161,7 @@ def main():
             with open(os.path.join(frame_dir, f'frame_{i:03d}.bin'), 'wb') as f:
                 f.write(fd)
 
-    img_count = len([f for f in os.listdir(os.path.join(OUT_DIR, 'images')) if f.endswith('.ppm')]) if os.path.exists(os.path.join(OUT_DIR, 'images')) else 0
+    img_count = len([f for f in os.listdir(os.path.join(OUT_DIR, 'images')) if f.endswith('.png')]) if os.path.exists(os.path.join(OUT_DIR, 'images')) else 0
     music_count = len([f for f in os.listdir(os.path.join(OUT_DIR, 'music')) if not f.endswith('.bin')]) if os.path.exists(os.path.join(OUT_DIR, 'music')) else 0
     print(f"\n=== Summary ===")
     print(f"  Game:     {meta.get('Name', 'Unknown')}")

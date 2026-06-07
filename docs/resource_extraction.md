@@ -18,7 +18,7 @@ Extract all embedded resources from `tools/2099_23.exe`, a Clickteam Fusion 1.5 
 | Category | Count | Format | Status |
 |----------|-------|--------|--------|
 | Extension DLLs (COX) | 7 | .cox/.dll | ✅ `tools/extracted_extensions/` |
-| Images (sprites) | 995 | PPM 16-bit RGB | ✅ `tools/extracted_resources/images/` |
+| Images (sprites) | 995 | PNG 16-bit RGB | ✅ `tools/extracted_resources/images/` |
 | Sound effects | 62 | WAV 16-bit PCM | ✅ `tools/extracted_resources/sounds/` |
 | Music (MIDI) | 14 | 8× fmt 1, 6× fmt 0, up to 21 tracks | ✅ `resources/extracted/music/` |
 | Frames (levels) | 26 | binary | ✅ `tools/extracted_resources/frames/` |
@@ -154,7 +154,7 @@ Decompressed header:
 [checksum(u16)][references(u32)][dataSize(u32)][width(u16)][height(u16)]
 [graphicMode(u8)][flags(u8)][hotspotX/Y(u16)][actionX/Y(u16)]
 ```
-All use **mode 6** (16-bit RGB, 5-5-5). Saved as PPM.
+All use **mode 6** (16-bit RGB, 5-5-5). Saved as PNG.
 
 ---
 

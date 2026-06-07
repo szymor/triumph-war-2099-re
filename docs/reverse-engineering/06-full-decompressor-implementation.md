@@ -72,7 +72,7 @@ Index 3:  RGB(144,0,64)   dark red
 | Application data | 1 file | 3,869 KB |
 | Full overlay dump | 1 file | 4,315 KB |
 | Decompressed game content | 134 blocks | 5,449 KB |
-| Extracted sprites (PPM) | 82 | 5.2 MB |
+| Extracted sprites (PNG) | 82 | 5.2 MB |
 | Extracted sprites (PNG) | 9 | 224 KB |
 | Color palette | 1 | 768 B |
 | Named game objects | 355 records | — |

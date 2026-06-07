@@ -22,7 +22,7 @@ Output goes to `resources/extracted/`:
 ```
 resources/extracted/
   metadata.txt          — game name, author
-  images/               — 995 sprites as PPM files
+  images/               — 995 sprites as PNG files
   frames/               — 26 level frame files (raw)
   sounds/               — 62 audio effects as WAV
   music/                — 14 background music tracks as MIDI
@@ -34,7 +34,7 @@ resources/extracted/
 
 | Resource | Count | Format | Description |
 |----------|-------|--------|-------------|
-| Sprites | 995 | PPM | 16-bit RGB (mode 6), sprite sizes vary |
+| Sprites | 995 | PNG | 16-bit RGB (mode 6), sprite sizes vary |
 | Sound effects | 62 | WAV | 16-bit PCM, decoded from MS ADPCM |
 | Background music | 14 | MIDI | 8× format 1, 6× format 0, up to 21 tracks |
 | Frames | 26 | binary | Level data |
