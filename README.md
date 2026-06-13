@@ -13,7 +13,7 @@ Resource extraction tools for the Clickteam Fusion 1.5 game *TRIUMPH (war 2221)*
 # 1. Build the tinf decompressor
 bash scripts/build_tinf.sh
 
-# 2. Extract everything
+# 2. Extract everything (auto-extracts CCN from the game EXE)
 python3 scripts/extract_all.py
 ```
 
@@ -45,18 +45,18 @@ resources/extracted/
 | Script | Purpose |
 |--------|---------|
 | `scripts/extract_all.py` | Extract everything: images, music, frames, metadata + sounds |
-| `scripts/extract_midi.py` | Extract all 14 MIDI files from the music bank |
 | `scripts/extract_sounds.py` | Decode sound bank to WAV (MS ADPCM → PCM) |
 | `scripts/build_tinf.sh` | Compile the C-based deflate decompressor |
 | `scripts/ghidra-based-adpcm-decoder.py` | Reference MS ADPCM decoder (from Ghidra RE) |
 
 ### `scripts/extract_all.py`
 
-Extracts all resources from the CCN data in one pass.
+Extracts all resources in one pass (images, music, sounds, frames, fonts, metadata). The CCN data is automatically extracted from the game EXE if needed.
 
 ```bash
 python3 scripts/extract_all.py                    # default paths
-python3 scripts/extract_all.py --ccn <path>       # custom CCN file
+python3 scripts/extract_all.py --exe <path>       # custom EXE file (auto-extracts CCN)
+python3 scripts/extract_all.py --ccn <path>       # custom CCN data file (skip EXE scan)
 python3 scripts/extract_all.py --out <dir>        # custom output dir
 ```
 

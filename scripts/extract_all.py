@@ -27,6 +27,27 @@ def zlib_decompress(data):
         try: return zlib.decompress(data), None
         except: return None, None
 
+def extract_ccn_from_exe(exe_path, out_path):
+    """Extract CCN data from a Clickteam Fusion EXE by finding the PAME magic."""
+    with open(exe_path, 'rb') as f:
+        exe = f.read()
+    # Scan for PAME magic with valid version (0x00030000 for MMF 1.5)
+    pos = 0
+    while True:
+        idx = exe.find(b'PAME', pos)
+        if idx == -1:
+            print(f"ERROR: PAME magic not found in {exe_path}", file=sys.stderr)
+            return False
+        vers = R32(exe, idx + 4)
+        # MMF 1.5 PAME version bytes: 00 03 00 00 (u32 LE = 0x00000300)
+        if vers in (0x00000300, 0x00030000):
+            ccn = exe[idx:]
+            with open(out_path, 'wb') as f:
+                f.write(ccn)
+            print(f"  Extracted CCN data ({len(ccn)} bytes) from {exe_path} at offset 0x{idx:x}")
+            return True
+        pos = idx + 1
+
 def parse_image_bank(data, out_dir):
     img_dir = os.path.join(out_dir, 'images')
     os.makedirs(img_dir, exist_ok=True)
@@ -61,6 +82,52 @@ def parse_image_bank(data, out_dir):
         r += entry_size
     print(f"\n    Extracted {extracted} images")
 
+def parse_music_header(dec):
+    """Parse MMF 1.5 MusicFile header from decompressed data."""
+    info = {}
+    if len(dec) < 20:
+        return info
+    info["checksum"] = R32(dec, 0)
+    info["references"] = R32(dec, 4)
+    info["data_size"] = R32(dec, 8)
+    info["flags"] = R32(dec, 12)
+    info["reserved"] = R16(dec, 16)
+    name_len = R16(dec, 18)
+    info["name_len"] = name_len
+    if 0 < name_len < 200 and 20 + name_len <= len(dec):
+        name = dec[20:20 + name_len].decode("latin-1", errors="replace").strip("\x00")
+        if name:
+            info["name"] = name
+    return info
+
+def extract_midi_from_decompressed(dec):
+    """Extract MIDI data from a decompressed MusicFile entry."""
+    info = parse_music_header(dec)
+    name = info.get("name", "")
+    name_len = info.get("name_len", 0)
+    midi_offset = 20 + name_len
+    if midi_offset % 2 != 0:
+        midi_offset += 1
+    if midi_offset + 4 > len(dec):
+        mthd = dec.find(b"MThd")
+        if mthd >= 0:
+            midi_offset = mthd
+        else:
+            return None, info
+    midi_data = dec[midi_offset:]
+    if midi_data[:4] != b"MThd":
+        mthd = midi_data.find(b"MThd")
+        if mthd >= 0:
+            midi_data = midi_data[mthd:]
+        else:
+            return None, info
+    fmt = struct.unpack_from(">H", midi_data, 8)[0]
+    tracks = struct.unpack_from(">H", midi_data, 10)[0]
+    info["midi_format"] = fmt
+    info["midi_tracks"] = tracks
+    info["midi_size"] = len(midi_data)
+    return midi_data, info
+
 def parse_music_bank(data, out_dir):
     music_dir = os.path.join(out_dir, 'music')
     os.makedirs(music_dir, exist_ok=True)
@@ -69,29 +136,31 @@ def parse_music_bank(data, out_dir):
     print(f"  Music Bank: {count} entries")
     extracted = 0
     for i in range(count):
-        if r + 12 > len(data): break
-        handle = R32(data, r); r += 4
-        decomp_size = R32(data, r); r += 4
-        comp_size = R32(data, r); r += 4
-        if comp_size <= 0 or r + comp_size > len(data): break
-        dec, _ = zlib_decompress(data[r:r+comp_size])
-        r += comp_size
-        if dec is None or len(dec) < 24: continue
-        name_len = R32(dec, 20)
-        if 0 < name_len < 500:
-            try:
-                name = dec[24:24+name_len*2].decode('utf-16-le', errors='replace').strip('\x00').strip()
-            except:
-                name = f'entry_{handle}'
-            data_start = 24 + name_len * 2
-            raw_data = dec[data_start:]
-            ext = '.bin'
-            if raw_data[:4] == b'RIFF': ext = '.wav'
-            elif raw_data[:4] == b'OggS': ext = '.ogg'
-            fname = ''.join(c for c in f'music_{handle}_{name}{ext}' if c.isalnum() or c in '._- ')
-            with open(os.path.join(music_dir, fname), 'wb') as f:
-                f.write(raw_data)
+        if r + 4 > len(data): break
+        handle = R32(data, r)
+        dec, consumed = tinf_decompress(data[r + 4:])
+        extra = 4
+        if not dec:
+            dec, consumed = tinf_decompress(data[r + 8:])
+            extra = 8
+        if not dec:
+            print(f"    [{i:2d}] FAILED at offset 0x{r:x} (handle=0x{handle:08X})")
+            r += 1
+            continue
+        midi_data, info = extract_midi_from_decompressed(dec)
+        name = info.get("name", "unknown")
+        if midi_data:
+            fmt = info.get("midi_format", 0)
+            tracks = info.get("midi_tracks", 0)
+            safe_name = "".join(c for c in name if c.isalnum() or c in "._- ") or "unknown"
+            fname = f"{music_dir}/{i:02d}_{safe_name}_fmt{fmt}_trk{tracks}.mid"
+            with open(fname, "wb") as f:
+                f.write(midi_data)
+            print(f"    [{i:2d}] handle=0x{handle:08X} name='{name}' MIDI fmt={fmt} trk={tracks} ({info['midi_size']}B)")
             extracted += 1
+        else:
+            print(f"    [{i:2d}] handle=0x{handle:08X} name='{name}' decomp={len(dec)}B — no MIDI data found")
+        r += extra + consumed
     with open(os.path.join(music_dir, 'music_bank_raw.bin'), 'wb') as f:
         f.write(data)
     print(f"    Extracted {extracted} music files")
@@ -99,6 +168,7 @@ def parse_music_bank(data, out_dir):
 def main():
     parser = argparse.ArgumentParser(description='Extract images, sounds, music, frames from CCN data.')
     parser.add_argument('--ccn', default='resources/ccn_data.bin', help='Input CCN data file')
+    parser.add_argument('--exe', default='game/2099_23.exe', help='Game EXE file (used to auto-extract CCN if --ccn missing)')
     parser.add_argument('--out', default='resources/extracted', help='Output directory')
     args = parser.parse_args()
     OUT_DIR = args.out
@@ -107,6 +177,16 @@ def main():
     if not os.path.isfile(TINF):
         print(f"ERROR: {TINF} not found. Run: bash scripts/build_tinf.sh", file=sys.stderr)
         return
+
+    # Auto-extract CCN from EXE if the CCN file doesn't exist
+    if not os.path.isfile(args.ccn):
+        if os.path.isfile(args.exe):
+            print(f"  CCN file not found at {args.ccn}, extracting from EXE...")
+            if not extract_ccn_from_exe(args.exe, args.ccn):
+                return
+        else:
+            print(f"ERROR: neither {args.ccn} nor {args.exe} found", file=sys.stderr)
+            return
 
     print("=== Extracting Resources from 2099_23.exe ===\n")
     with open(args.ccn, 'rb') as f:
